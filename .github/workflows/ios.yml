@@ -28,6 +28,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # App Store Connect 는 iOS 26 SDK(Xcode 26) 이상 빌드만 받는다(2027-04 부터는 iOS 27 SDK). 러너 기본 Xcode 는 더 낮다.
+      - name: Xcode 26 선택
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          test -n "$X" || { ls -d /Applications/Xcode*.app; echo "::error::러너에 Xcode 26 이 없습니다"; exit 1; }
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
       - name: XcodeGen 설치
         run: brew install xcodegen
 
