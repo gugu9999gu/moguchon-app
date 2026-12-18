@@ -1,0 +1,25 @@
+# 서명 키·비밀값 — 절대 커밋하지 말 것 (따로 안전하게 백업)
+secrets/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/google-services.json
+*.apk
+*.aab
+
+# iOS
+ios/build/
+ios/App.xcodeproj/
+ios/**/xcuserdata/
+ios/App/GoogleService-Info.plist
+
+# server
+server/node_modules/
+server/.wrangler/
+server/.dev.vars
+
+# XcodeGen 이 project.yml 로 만드는 파일
+ios/Support/

@@ -1,0 +1,58 @@
+# XcodeGen 설정. macOS 에서 `xcodegen generate` 로 App.xcodeproj 를 만든다 (GitHub Actions 가 자동으로 한다).
+name: App
+options:
+  deploymentTarget:
+    iOS: "15.0" # 기존 App Store 앱의 최소 버전과 같게. 올리면 구형 기기 사용자가 업데이트를 못 받는다.
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 11.6.0
+targets:
+  App:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: Firebase
+        product: FirebaseMessaging
+    entitlements:
+      path: Support/App.entitlements
+      properties:
+        aps-environment: production
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: 목우촌 멍수무강
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIStatusBarStyle: UIStatusBarStyleDarkContent
+        UIUserInterfaceStyle: Light
+        UIBackgroundModes: [remote-notification]
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCameraUsageDescription: 리뷰·문의에 사진을 올릴 때 카메라를 사용합니다.
+        NSPhotoLibraryUsageDescription: 리뷰·문의에 사진을 올릴 때 앨범을 사용합니다.
+        NSMicrophoneUsageDescription: 동영상을 촬영해 올릴 때 마이크를 사용합니다.
+        NSLocationWhenInUseUsageDescription: 웹페이지에서 위치를 요청할 때(주변 매장 찾기 등) 사용합니다.
+    settings:
+      base:
+        # 기존 App Store 앱과 같은 번들 ID·팀이어야 기존 사용자가 "업데이트"로 받는다. 절대 바꾸지 말 것.
+        PRODUCT_BUNDLE_IDENTIFIER: kr.co.moguchonforpet.ios
+        DEVELOPMENT_TEAM: 73WXX2ZVR3
+        CODE_SIGN_STYLE: Automatic
+        PRODUCT_NAME: App
+        MARKETING_VERSION: "13.0.0" # 기존 마지막 12.0.5 보다 커야 한다
+        CURRENT_PROJECT_VERSION: "1" # CI 가 실행 번호로 덮어쓴다
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # 기간별 아이콘 후보. branding/icons.json 의 key 마다 AppIcon-<key> (default 제외)
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-xmas AppIcon-newyear

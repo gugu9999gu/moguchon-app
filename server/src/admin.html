@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>앱 아이콘 · 스플래시 일정</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fcfbf7; --fg:#161a17; --muted:#5c6b63; --card:#fff; --line:#e4e2d9;
+          --accent:#1e5b3c; --accent-fg:#fff; --warn:#a5342a; --warn-bg:#fdf0ee; --ok-bg:#eef6f0; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12150f; --fg:#f0f2ec; --muted:#a3ada6; --card:#191d17; --line:#2c332a; --warn:#f3ada2; --warn-bg:#2a1a18; --ok-bg:#1b2a20; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:'Pretendard',-apple-system,'Malgun Gothic',sans-serif; line-height:1.6; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+  header { display:flex; flex-wrap:wrap; gap:.75rem; align-items:baseline; justify-content:space-between; margin-bottom:1rem; }
+  h1 { font-size:1.35rem; margin:0; }
+  h2 { font-size:1.05rem; margin:0 0 .75rem; }
+  a { color:var(--accent); }
+  @media (prefers-color-scheme: dark) { a { color:#8fd1a8; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:1.25rem; margin-bottom:1rem; }
+  .muted { color:var(--muted); font-size:.88rem; }
+  .row { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; }
+  .now { display:flex; gap:1.25rem; align-items:center; flex-wrap:wrap; }
+  .icon { width:72px; height:72px; border-radius:18px; border:1px solid var(--line); background:#fff; object-fit:cover; }
+  .splash { width:72px; height:128px; border-radius:10px; border:1px solid var(--line); object-fit:contain; }
+  .splash.none { display:grid; place-items:center; font-size:.75rem; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { text-align:left; padding:.6rem .5rem; border-top:1px solid var(--line); vertical-align:middle; }
+  th { font-size:.8rem; color:var(--muted); font-weight:600; border-top:0; }
+  td img.icon { width:40px; height:40px; border-radius:10px; }
+  td img.splash { width:32px; height:56px; border-radius:6px; }
+  .badge { display:inline-block; font-size:.75rem; padding:.1rem .5rem; border-radius:999px; border:1px solid var(--line); white-space:nowrap; }
+  .badge.on { background:var(--ok-bg); border-color:var(--accent); }
+  button, .btn { font:inherit; font-size:.92rem; padding:.55rem .9rem; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--fg); cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--accent-fg); border-color:var(--accent); font-weight:700; }
+  button.danger { color:var(--warn); }
+  button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .actions { display:flex; gap:.4rem; justify-content:flex-end; }
+  dialog { border:1px solid var(--line); border-radius:16px; padding:0; width:min(100% - 2rem, 34rem); background:var(--card); color:var(--fg); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  form.edit { padding:1.25rem; display:grid; gap:.9rem; }
+  label { display:block; font-size:.85rem; font-weight:600; margin-bottom:.3rem; }
+  input[type=text], input[type=datetime-local] { width:100%; padding:.6rem .7rem; font:inherit; border:1px solid var(--line); border-radius:10px; background:transparent; color:inherit; }
+  .icons { display:flex; flex-wrap:wrap; gap:.6rem; }
+  .icons label { display:flex; flex-direction:column; align-items:center; gap:.3rem; font-weight:400; font-size:.78rem; padding:.5rem; border:2px solid var(--line); border-radius:12px; cursor:pointer; width:7.5rem; text-align:center; }
+  .icons input { position:absolute; opacity:0; }
+  .icons input:checked + img { outline:3px solid var(--accent); outline-offset:2px; }
+  .icons input:focus-visible + img { outline:3px dashed var(--accent); }
+  .icons img { width:56px; height:56px; border-radius:14px; }
+  .msg { padding:.6rem .8rem; border-radius:10px; font-size:.88rem; margin-bottom:1rem; display:none; }
+  .msg.err { display:block; background:var(--warn-bg); color:var(--warn); border:1px solid currentColor; }
+  .msg.ok { display:block; background:var(--ok-bg); border:1px solid var(--accent); }
+  ul.notes { margin:.25rem 0 0; padding-left:1.1rem; }
+  ul.notes li { margin:.2rem 0; }
+  @media (max-width: 40rem) { .hide-sm { display:none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>앱 아이콘 · 스플래시 일정</h1>
+    <a href="../">← 관리자 홈</a>
+  </header>
+
+  <div id="msg" class="msg" role="status" aria-live="polite"></div>
+
+  <section class="card" aria-labelledby="now-h">
+    <h2 id="now-h">지금 앱에 적용되는 설정</h2>
+    <div class="now" id="now"></div>
+  </section>
+
+  <section class="card" aria-labelledby="list-h">
+    <div class="row" style="justify-content:space-between;margin-bottom:.5rem">
+      <h2 id="list-h" style="margin:0">기간별 일정</h2>
+      <button class="primary" id="add">일정 추가</button>
+    </div>
+    <table>
+      <thead><tr><th>제목</th><th>기간 (한국 시간)</th><th>아이콘</th><th class="hide-sm">스플래시</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="muted" id="empty" hidden>등록된 일정이 없습니다. 일정이 없으면 기본 아이콘과 기본 스플래시가 쓰입니다.</p>
+  </section>
+
+  <section class="card" aria-labelledby="def-h">
+    <h2 id="def-h">기본 스플래시</h2>
+    <p class="muted">일정이 없는 기간에 앱을 열 때 보이는 화면입니다. 비워 두면 기본 아이콘이 흰 배경 가운데에 보입니다.</p>
+    <div class="row">
+      <span id="defPreview"></span>
+      <div>
+        <label for="defFile">이미지 바꾸기</label>
+        <input type="file" id="defFile" accept="image/png,image/jpeg,image/webp">
+      </div>
+      <div>
+        <label for="defBg">배경색</label>
+        <input type="color" id="defBg" value="#ffffff">
+      </div>
+      <button id="defClear" class="danger">이미지 빼기</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>알아 두실 점</h2>
+    <ul class="notes muted">
+      <li>홈 화면 아이콘은 <b>앱 안에 넣어 둔 아이콘 중에서만</b> 고를 수 있습니다. 새 디자인을 쓰려면 앱 업데이트가 필요합니다.</li>
+      <li>아이콘은 앱을 연 뒤 바뀝니다. iPhone은 바뀔 때 "아이콘이 변경됨" 안내가 한 번 뜨고, 일부 Android 런처는 홈 화면 아이콘 위치가 바뀔 수 있습니다.</li>
+      <li>스플래시 이미지는 업데이트 없이 바로 바뀝니다. 앱은 실행할 때 설정을 받아 두었다가 <b>다음 실행부터</b> 새 이미지를 보여 줍니다.</li>
+      <li>기간이 겹치면 <b>시작이 늦은 일정</b>이 우선합니다. 설정은 최대 5분 늦게 반영될 수 있습니다.</li>
+      <li>스플래시 이미지는 세로 화면(예: 1242×2688) PNG·JPG·WEBP, 2MB 이하를 권장합니다. 화면 안에 맞춰 보이고 남는 부분은 배경색으로 채워집니다.</li>
+    </ul>
+  </section>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-h">
+  <form class="edit" id="form" method="dialog">
+    <h2 id="dlg-h" style="margin:0">일정</h2>
+    <div><label for="fTitle">제목</label><input type="text" id="fTitle" maxlength="50" required placeholder="예: 2027 설날"></div>
+    <div class="row">
+      <div style="flex:1"><label for="fStart">시작</label><input type="datetime-local" id="fStart" required></div>
+      <div style="flex:1"><label for="fEnd">종료</label><input type="datetime-local" id="fEnd" required></div>
+    </div>
+    <fieldset style="border:0;padding:0;margin:0">
+      <legend style="font-size:.85rem;font-weight:600;margin-bottom:.3rem">홈 화면 아이콘</legend>
+      <div class="icons" id="fIcons"></div>
+    </fieldset>
+    <div>
+      <label for="fFile">스플래시 이미지 (선택)</label>
+      <div class="row">
+        <span id="fPreview"></span>
+        <input type="file" id="fFile" accept="image/png,image/jpeg,image/webp">
+        <button type="button" id="fClear" class="danger">이미지 빼기</button>
+      </div>
+    </div>
+    <div><label for="fBg">스플래시 배경색</label><input type="color" id="fBg" value="#ffffff"></div>
+    <div class="actions">
+      <button type="button" id="fCancel">취소</button>
+      <button type="submit" class="primary" id="fSave">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let S = null, ICONS = [], IMG = '', editing = null, draftSplash = null;
+
+const KST = 9 * 3600 * 1000;
+const toLocal = (iso) => new Date(Date.parse(iso) + KST).toISOString().slice(0, 16);
+const toIso = (local) => `${local}:00+09:00`;
+const fmt = (iso) => toLocal(iso).replace('T', ' ');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const iconOf = (key) => ICONS.find((i) => i.key === key) || { key, label: key, preview: '' };
+
+function show(text, ok) {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg ' + (ok ? 'ok' : 'err');
+  if (ok) setTimeout(() => { if (m.textContent === text) m.className = 'msg'; }, 3000);
+}
+
+function splashImg(id, bg, cls = 'splash') {
+  if (!id) return `<span class="${cls} none">없음</span>`;
+  return `<img class="${cls}" style="background:${esc(bg || '#FFFFFF')}" src="${IMG}${esc(id)}" alt="스플래시 미리보기">`;
+}
+
+function active(now = Date.now()) {
+  let pick = null;
+  for (const s of S.schedules) {
+    const a = Date.parse(s.start), b = Date.parse(s.end);
+    if (a <= now && now < b && (!pick || a >= Date.parse(pick.start))) pick = s;
+  }
+  return pick;
+}
+
+function render() {
+  const cur = active();
+  const icon = iconOf(cur ? cur.icon : 'default');
+  $('now').innerHTML = `
+    <img class="icon" src="${esc(icon.preview)}" alt="">
+    ${cur ? splashImg(cur.splash, cur.bg) : splashImg(S.defaultSplash, S.defaultBg)}
+    <div><b>${cur ? esc(cur.title) : '기본 설정'}</b><br>
+    <span class="muted">아이콘: ${esc(icon.label)}${cur ? `<br>${fmt(cur.end)}까지` : ''}</span></div>`;
+
+  const now = Date.now();
+  $('rows').innerHTML = S.schedules.map((s, i) => {
+    const a = Date.parse(s.start), b = Date.parse(s.end);
+    const state = now >= b ? '<span class="badge">종료</span>' : now >= a ? '<span class="badge on">진행 중</span>' : '<span class="badge">예정</span>';
+    const ic = iconOf(s.icon);
+    return `<tr>
+      <td>${esc(s.title)} ${state}</td>
+      <td>${fmt(s.start)}<br>~ ${fmt(s.end)}</td>
+      <td><img class="icon" src="${esc(ic.preview)}" alt="${esc(ic.label)}" title="${esc(ic.label)}"></td>
+      <td class="hide-sm">${splashImg(s.splash, s.bg)}</td>
+      <td><div class="actions"><button data-edit="${i}">수정</button><button class="danger" data-del="${i}">삭제</button></div></td>
+    </tr>`;
+  }).join('');
+  $('empty').hidden = S.schedules.length > 0;
+  $('defPreview').innerHTML = splashImg(S.defaultSplash, S.defaultBg);
+  $('defBg').value = (S.defaultBg || '#FFFFFF').toLowerCase();
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { 'x-admin-ui': '1', ...(opts.headers || {}) } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `요청 실패 (${res.status})`);
+  return body;
+}
+
+async function save(next, okText) {
+  const body = await api('api/state', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...next, baseUpdatedAt: S.updatedAt }),
+  });
+  S = body.state;
+  render();
+  show(okText, true);
+}
+
+async function upload(file) {
+  if (file.size > 2 * 1024 * 1024) throw new Error('이미지는 2MB 이하여야 합니다');
+  const body = await api('api/images', { method: 'POST', headers: { 'Content-Type': file.type }, body: file });
+  return body.id;
+}
+
+function openForm(i) {
+  editing = i;
+  const s = i == null ? null : S.schedules[i];
+  $('dlg-h').textContent = s ? '일정 수정' : '일정 추가';
+  $('fTitle').value = s ? s.title : '';
+  $('fStart').value = s ? toLocal(s.start) : '';
+  $('fEnd').value = s ? toLocal(s.end) : '';
+  $('fBg').value = (s ? s.bg : '#FFFFFF').toLowerCase();
+  draftSplash = s ? s.splash : null;
+  $('fPreview').innerHTML = splashImg(draftSplash, $('fBg').value);
+  $('fFile').value = '';
+  $('fIcons').innerHTML = ICONS.map((ic) => `
+    <label><input type="radio" name="icon" value="${esc(ic.key)}" ${(s ? s.icon : 'default') === ic.key ? 'checked' : ''}>
+    <img src="${esc(ic.preview)}" alt="">${esc(ic.label)}</label>`).join('');
+  $('dlg').showModal();
+}
+
+$('add').onclick = () => openForm(null);
+$('fCancel').onclick = () => $('dlg').close();
+$('fBg').oninput = () => { $('fPreview').innerHTML = splashImg(draftSplash, $('fBg').value); };
+$('fClear').onclick = () => { draftSplash = null; $('fPreview').innerHTML = splashImg(null); };
+$('fFile').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    draftSplash = await upload(file);
+    $('fPreview').innerHTML = splashImg(draftSplash, $('fBg').value);
+  } catch (err) { show(err.message); }
+};
+
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  if (Date.parse(toIso($('fEnd').value)) <= Date.parse(toIso($('fStart').value))) {
+    show('종료 시각이 시작 시각보다 늦어야 합니다');
+    return;
+  }
+  const item = {
+    id: editing == null ? undefined : S.schedules[editing].id,
+    title: $('fTitle').value.trim(),
+    start: toIso($('fStart').value),
+    end: toIso($('fEnd').value),
+    icon: (document.querySelector('input[name=icon]:checked') || {}).value || 'default',
+    splash: draftSplash,
+    bg: $('fBg').value.toUpperCase(),
+  };
+  const schedules = S.schedules.slice();
+  if (editing == null) schedules.push(item); else schedules[editing] = item;
+  $('fSave').disabled = true;
+  try {
+    await save({ ...S, schedules }, '일정을 저장했습니다');
+    $('dlg').close();
+  } catch (err) { show(err.message); }
+  finally { $('fSave').disabled = false; }
+};
+
+$('rows').onclick = async (e) => {
+  const edit = e.target.closest('[data-edit]');
+  const del = e.target.closest('[data-del]');
+  if (edit) openForm(Number(edit.dataset.edit));
+  if (del) {
+    const i = Number(del.dataset.del);
+    if (!confirm(`'${S.schedules[i].title}' 일정을 삭제할까요?`)) return;
+    try { await save({ ...S, schedules: S.schedules.filter((_, j) => j !== i) }, '일정을 삭제했습니다'); }
+    catch (err) { show(err.message); }
+  }
+};
+
+$('defFile').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try { await save({ ...S, defaultSplash: await upload(file) }, '기본 스플래시를 바꿨습니다'); }
+  catch (err) { show(err.message); }
+  e.target.value = '';
+};
+$('defBg').onchange = async () => {
+  try { await save({ ...S, defaultBg: $('defBg').value.toUpperCase() }, '배경색을 바꿨습니다'); }
+  catch (err) { show(err.message); }
+};
+$('defClear').onclick = async () => {
+  try { await save({ ...S, defaultSplash: null }, '기본 스플래시 이미지를 뺐습니다'); }
+  catch (err) { show(err.message); }
+};
+
+api('api/state').then((body) => {
+  S = body.state; ICONS = body.icons; IMG = body.imageBase;
+  render();
+}).catch((err) => show('불러오지 못했습니다: ' + err.message));
+</script>
+</body>
+</html>

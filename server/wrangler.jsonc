@@ -1,0 +1,12 @@
+{
+  // 목우촌 멍수무강 앱 설정 서버. 하이브 계정 workers.dev 로 배포된다.
+  "name": "mungsu-app-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "account_id": "a5f96c42f071fe97a6c25e62b2b42a94",
+  "workers_dev": true,
+  "kv_namespaces": [{ "binding": "APP", "id": "99a524ca8c8d47568da1cb1797e9e125" }],
+  // 아이콘 미리보기(/icons/*.png). tools/make_icons.py 가 만든다.
+  "assets": { "directory": "./public" }
+  // 비밀값: PROXY_SECRET (블로그 /admin/app-logo 프록시와 같은 값) -> wrangler secret put PROXY_SECRET
+}

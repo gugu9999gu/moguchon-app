@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">목우촌 멍수무강</string>
+    <string name="notification_channel_id">default</string>
+    <string name="notification_channel_name">쇼핑 알림</string>
+</resources>

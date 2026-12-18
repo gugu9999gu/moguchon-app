@@ -1,0 +1,110 @@
+# 목우촌 멍수무강 앱
+
+[moguchonforpet.co.kr](https://moguchonforpet.co.kr/) (아임웹) 쇼핑몰을 감싼 Android · iOS 앱.
+nachocode 로 만들어 스토어에 올라가 있던 앱을 **같은 패키지명 / 번들 ID 로 이어받아** 직접 빌드·관리한다.
+기존 설치 사용자는 스토어 "업데이트"로 새 앱을 받고, 로그인(쿠키)은 다시 해야 할 수 있다.
+
+홈 화면 아이콘과 시작 화면(스플래시)을 **기간별로** 바꿀 수 있고, 일정은
+`https://blog.moguchonforpet.co.kr/admin/app-logo/` 에서 관리한다.
+
+```
+android/   Kotlin · WebView 앱 (Gradle)
+ios/       Swift · WKWebView 앱 (XcodeGen → GitHub Actions 에서 빌드)
+server/    Cloudflare Worker: 앱 설정 API(/config, /img) + 관리 화면(/admin)
+branding/  아이콘 원본(1024px PNG)과 목록(icons.json)
+tools/     make_icons.py — 아이콘 원본으로 Android·iOS 아이콘 리소스 생성
+```
+
+## 고정값 (바꾸면 기존 사용자가 업데이트를 못 받는다)
+
+| | Android | iOS |
+|---|---|---|
+| 식별자 | `com.imweb.appS2025102702bf3e352b8b5_3c5cc1838aba5` | `kr.co.moguchonforpet.ios` (팀 `73WXX2ZVR3`) |
+| 최소 OS | API 24 (Android 7.0) | iOS 15.0 |
+| 버전 | versionCode 120000 / 2.0.0 (기존 마지막 112109 / 1.0.6) | 13.0.0 (기존 마지막 12.0.5) |
+
+## 아이콘 · 스플래시 일정이 동작하는 방식
+
+1. 관리자가 블로그 관리 화면에서 일정(기간 · 아이콘 · 스플래시 이미지 · 배경색)을 저장한다.
+   블로그(Cloudflare Pages)의 `/admin/app-logo/*` 는 블로그 관리자 로그인 뒤 이 저장소의 Worker 로 전달된다
+   (블로그 저장소 `functions/admin/app-logo/[[path]].js`, 비밀 헤더 `x-proxy-secret`).
+2. 앱은 실행할 때마다 `https://mungsu-app-api.leehyosik.workers.dev/config` 를 받아 저장하고 스플래시 이미지를 미리 내려받는다.
+3. 지금 시각에 해당하는 일정(겹치면 시작이 가장 늦은 것)을 기기에서 고른다. 오프라인이어도 저장해 둔 일정으로 바뀐다.
+   - 스플래시: 다음 실행부터 반영.
+   - 아이콘: Android 는 앱을 나갈 때 런처 아이콘이 바뀐다. iOS 는 앱을 열 때 바뀌며, 시스템이 "아이콘이 변경되었습니다" 알림을 띄운다(막을 수 없음).
+
+**아이콘은 앱에 들어 있는 것 중에서만 고를 수 있다** (스토어 정책상 아이콘 이미지를 서버에서 내려받아 쓸 수 없음).
+새 아이콘을 추가하려면 앱 업데이트가 필요하다:
+
+1. `branding/icons/<key>.png` (1024×1024, 투명 없이) 추가, `branding/icons.json` 에 `{ "key", "label" }` 추가
+2. `python -I tools/make_icons.py`
+3. `android/app/src/main/AndroidManifest.xml` 에 `Icon_<key>` activity-alias 추가 (기존 것 복사)
+4. `ios/project.yml` 의 `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` 에 `AppIcon-<key>` 추가
+5. 앱 빌드 · 출시, `server` 배포 (관리 화면에 새 아이콘이 나타남)
+
+> `xmas`, `newyear` 아이콘은 색만 바꾼 **샘플**이다. 출시 전에 실제 디자인으로 교체할 것.
+
+## Worker (server/)
+
+```sh
+cd server
+npm test            # 일정 계산 로직 테스트
+npx wrangler dev    # 로컬: http://127.0.0.1:8787 (server/.dev.vars 에 PROXY_SECRET=...)
+npx wrangler deploy
+npx wrangler secret put PROXY_SECRET   # 블로그 Pages 의 APP_PROXY_SECRET 과 같은 값
+```
+
+데이터는 KV(`APP` 바인딩)에 저장한다: `state`(일정 JSON), `img:<sha256>.<ext>`(스플래시 이미지, 일정에서 빠지면 자동 삭제).
+
+## Android 빌드 · 출시
+
+```sh
+cd android
+./gradlew assembleDebug                      # 시험용 APK
+./gradlew bundleRelease                      # 스토어용 AAB (업로드 키로 서명)
+```
+
+- 업로드 키: `secrets/upload-keystore.jks` + `secrets/keystore.properties` (저장소에 올리지 않음, 따로 백업 필수).
+- Play 앱 서명은 Google 이 관리한다. nachocode 가 쓰던 업로드 키 대신 새 업로드 키를 쓰려면
+  Play Console → 앱 무결성 → 앱 서명 → **업로드 키 재설정 요청** 에 `upload_certificate.pem` 을 올린다 (승인까지 보통 1~2일).
+- 푸시: Firebase 콘솔의 `google-services.json` 을 `android/app/` 에 두면 켜진다(저장소에 올리지 않음).
+- 로컬 설정 서버로 시험: `./gradlew assembleDebug -PconfigUrl=http://127.0.0.1:8789/config` + `adb reverse tcp:8789 tcp:8789`.
+
+## iOS 빌드 · 출시 (GitHub Actions)
+
+`.github/workflows/ios.yml`
+
+- `ios/` 를 바꿔 푸시하면 서명 없이 컴파일만 확인한다.
+- Actions → **iOS** → Run workflow → "TestFlight 업로드" 체크 → 서명해서 App Store Connect 로 올린다.
+  그 뒤 App Store Connect 에서 13.0.0 버전에 빌드를 골라 심사에 제출한다.
+
+저장소 Settings → Secrets and variables → Actions 에 등록:
+
+| 이름 | 값 |
+|---|---|
+| `ASC_KEY_ID` | App Store Connect → 사용자 및 액세스 → 통합 → 팀 키 (역할: **Admin**) 의 키 ID |
+| `ASC_ISSUER_ID` | 같은 화면의 Issuer ID |
+| `ASC_KEY_P8_BASE64` | 내려받은 `AuthKey_XXXX.p8` 을 base64 로 바꾼 값 |
+| `GOOGLE_SERVICE_INFO_PLIST_BASE64` | Firebase 콘솔의 `GoogleService-Info.plist` 를 base64 로 바꾼 값 |
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("AuthKey_XXXX.p8")) | gh secret set ASC_KEY_P8_BASE64
+```
+
+## 푸시 보내기
+
+앱은 Firebase 토픽 `all`(전체), `android`, `ios` 를 구독한다.
+Firebase 콘솔 → Messaging → 새 캠페인 → 대상: 주제 `all`. 알림을 누르면 열 주소는 맞춤 데이터 `link` 에
+`https://moguchonforpet.co.kr/...` 형태로 넣는다(이 도메인만 열림).
+
+nachocode 대시보드·아임웹 자동 푸시는 nachocode 에 등록된 기기 토큰으로 보내므로, 새 앱으로 바뀐 기기에는 가지 않는다.
+
+## nachocode 에서 옮기기 체크리스트
+
+- [ ] 실제 기간별 아이콘 디자인으로 샘플 교체
+- [ ] Play 업로드 키 재설정 승인 → 새 AAB 를 내부 테스트 → 프로덕션
+- [ ] App Store Connect API 키 · Secrets 등록 → TestFlight → 심사 → 출시
+- [ ] 두 스토어 모두 새 버전이 퍼진 뒤 기존 사용자 업데이트 · 로그인 · 결제 · 푸시 확인
+- [ ] 아임웹 사이트에 넣은 nachocode SDK 스크립트(`cdn.nachocode.io/.../client-sdk.min.js`) 제거
+- [ ] App Store Connect 에서 nachocode 에 줬던 API 키 폐기
+- [ ] nachocode 구독 해지
