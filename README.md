@@ -97,12 +97,18 @@ cd android
 | `ASC_KEY_ID` | App Store Connect → 사용자 및 액세스 → 통합 → 팀 키 (역할: **Admin**) 의 키 ID |
 | `ASC_ISSUER_ID` | 같은 화면의 Issuer ID |
 | `ASC_KEY_P8_BASE64` | 내려받은 `AuthKey_XXXX.p8` 을 base64 로 바꾼 값 |
+| `IOS_DIST_P12_BASE64` | Apple Distribution 인증서 + 개인 키(p12)를 base64 로 바꾼 값 (로컬 원본: `secrets/ios_dist.p12`) |
+| `IOS_DIST_P12_PASSWORD` | 그 p12 의 암호 (`secrets/ios_dist.properties`) |
+| `IOS_APPSTORE_PROFILE_BASE64` | 그 인증서로 만든 App Store 프로파일 "moguchon GitHub Actions AppStore" 를 base64 로 바꾼 값 |
 | `GOOGLE_SERVICE_INFO_PLIST_BASE64` | Firebase 콘솔의 `GoogleService-Info.plist` 를 base64 로 바꾼 값 |
 | `KAKAO_JS_KEY` | 카카오 개발자 콘솔 → 앱 1276851 → 플랫폼 키 → JavaScript 키 (카카오톡으로 로그인) |
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("AuthKey_XXXX.p8")) | gh secret set ASC_KEY_P8_BASE64
 ```
+
+업로드는 고정 인증서로 **수동 서명**한다. 자동 서명은 팀에 등록된 기기가 있어야 하고, CI 가 실행마다 개발 인증서를 새로 만든다.
+인증서와 프로파일은 2027-12-18 에 만료된다. 만료되기 전에 새로 만들어 위 Secrets 3개를 바꾼다.
 
 ## 푸시 보내기
 

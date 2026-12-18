@@ -3,7 +3,9 @@ name: iOS
 # 푸시마다: 서명 없이 컴파일만 확인한다.
 # 수동 실행(Actions 탭 → iOS → Run workflow → "TestFlight 업로드" 체크): 서명해서 App Store Connect 로 올린다.
 #   필요한 저장소 Secrets (README 참고):
-#     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64  — App Store Connect API 키 (Admin 역할)
+#     ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64  — App Store Connect API 키 (업로드 인증)
+#     IOS_DIST_P12_BASE64, IOS_DIST_P12_PASSWORD   — Apple Distribution 인증서 + 개인 키 (p12)
+#     IOS_APPSTORE_PROFILE_BASE64                  — 그 인증서로 만든 App Store 프로비저닝 프로파일
 #     GOOGLE_SERVICE_INFO_PLIST_BASE64             — 푸시용 Firebase 설정 (없으면 푸시 없이 빌드)
 #     KAKAO_JS_KEY                                 — 카카오톡으로 로그인용 JS 키 (없으면 카카오계정 로그인만)
 on:
@@ -40,6 +42,38 @@ jobs:
             echo "::warning::GOOGLE_SERVICE_INFO_PLIST_BASE64 가 없어 푸시 없이 빌드합니다"
           fi
 
+      # 자동 서명은 등록된 기기가 있어야 하고 실행마다 인증서를 새로 만들어서, 업로드는 고정 인증서로 수동 서명한다.
+      # 서명 설정은 App 타깃에만 넣는다(명령줄로 주면 Firebase 패키지 리소스 번들까지 프로파일을 요구해 실패).
+      - name: 서명 준비 (인증서 · 프로파일)
+        if: ${{ inputs.upload }}
+        env:
+          P12: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE: ${{ secrets.IOS_APPSTORE_PROFILE_BASE64 }}
+        run: |
+          test -n "$P12" && test -n "$P12_PASSWORD" && test -n "$PROFILE" \
+            || { echo "::error::IOS_DIST_P12_BASE64 / IOS_DIST_P12_PASSWORD / IOS_APPSTORE_PROFILE_BASE64 Secrets 를 먼저 등록하세요"; exit 1; }
+          KC="$RUNNER_TEMP/sign.keychain-db"; KC_PASS=$(uuidgen)
+          security create-keychain -p "$KC_PASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KC_PASS" "$KC"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          rm -f "$RUNNER_TEMP/dist.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KC_PASS" "$KC" > /dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          echo "$PROFILE" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/app.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c "Print UUID" "$RUNNER_TEMP/profile.plist")
+          NAME=$(/usr/libexec/PlistBuddy -c "Print Name" "$RUNNER_TEMP/profile.plist")
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$RUNNER_TEMP/app.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+          PROFILE_NAME="$NAME" perl -pi -e 's/^(\s*)CODE_SIGN_STYLE: Automatic.*$/${1}CODE_SIGN_STYLE: Manual\n${1}CODE_SIGN_IDENTITY: "Apple Distribution"\n${1}PROVISIONING_PROFILE_SPECIFIER: "$ENV{PROFILE_NAME}"/' ios/project.yml
+          grep -n "CODE_SIGN\|PROVISIONING" ios/project.yml
+          plutil -replace signingStyle -string manual ios/ExportOptions.plist
+          plutil -insert provisioningProfiles -json "{\"kr.co.moguchonforpet.ios\":\"$NAME\"}" ios/ExportOptions.plist
+
       - name: Xcode 프로젝트 생성
         working-directory: ios
         run: xcodegen generate
@@ -63,10 +97,10 @@ jobs:
             || { echo "::error::ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8_BASE64 Secrets 를 먼저 등록하세요"; exit 1; }
           KEY="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY"
-          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          AUTH=(-authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           xcodebuild -project ios/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" KAKAO_JS_KEY="$KAKAO_JS_KEY" "${AUTH[@]}" archive -quiet
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" KAKAO_JS_KEY="$KAKAO_JS_KEY" archive -quiet
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist ios/ExportOptions.plist -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
           rm -f "$KEY"
