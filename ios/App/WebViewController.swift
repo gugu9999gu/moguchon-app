@@ -8,6 +8,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private var popups: [WKWebView] = []
     private var splash: UIView?
     private var pendingURL: URL?
+    private var skipKakaoTalkOnce = false
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .darkContent }
 
@@ -102,12 +103,49 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url, let scheme = url.scheme?.lowercased() else { return decisionHandler(.allow) }
+        if action.targetFrame?.isMainFrame == true, kakaoTalkLogin(webView, url) { return decisionHandler(.cancel) }
+        if url.host == "talk-apps.kakao.com" {
+            // 카카오 SDK 가 카카오톡을 여는 유니버설 링크. 카카오톡이 없으면 링크의 web 값(카카오계정 로그인)으로 간다
+            UIApplication.shared.open(url, options: [.universalLinksOnly: true]) { [weak webView] opened in
+                guard !opened, let web = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first(where: { $0.name == "web" })?.value.flatMap({ URL(string: $0) }) else { return }
+                webView?.load(URLRequest(url: web))
+            }
+            return decisionHandler(.cancel)
+        }
         if ["http", "https", "about", "blob", "data", "javascript"].contains(scheme),
            url.host != "apps.apple.com", url.host != "itunes.apple.com" {
             return decisionHandler(.allow)
         }
         UIApplication.shared.open(url) // 앱이 없으면 아무 일도 일어나지 않는다
         decisionHandler(.cancel)
+    }
+
+    /// 카카오톡으로 로그인. Android MainActivity.kakaoTalkLogin 과 같다:
+    /// 아임웹 카카오 버튼(카카오계정 화면으로 가는 REST 주소)을, 카카오톡이 있으면 사이트의 카카오 JS SDK 를
+    /// 같은 카카오 앱의 JS 키로 다시 초기화해 열고 카카오톡 앱에서 바로 동의받는다. SDK 가 없거나 실패하면 원래 주소로 간다.
+    private func kakaoTalkLogin(_ webView: WKWebView, _ url: URL) -> Bool {
+        if skipKakaoTalkOnce { skipKakaoTalkOnce = false; return false }
+        let key = Bundle.main.object(forInfoDictionaryKey: "KakaoJSKey") as? String ?? ""
+        guard !key.isEmpty, url.host == "kauth.kakao.com", url.path == "/oauth/authorize",
+              webView.url?.host?.hasSuffix("moguchonforpet.co.kr") == true,
+              let talk = URL(string: "kakaotalk://"), UIApplication.shared.canOpenURL(talk),
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              let redirect = items.first(where: { $0.name == "redirect_uri" })?.value
+        else { return false }
+        let state = items.first(where: { $0.name == "state" })?.value
+        let pair: [Any] = [key, redirect, state.map { $0 as Any } ?? NSNull()]
+        let args = (try? JSONSerialization.data(withJSONObject: pair)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let js = "(function(k,r,s){try{if(!window.Kakao||!Kakao.Auth||!Kakao.init)return false;" +
+            "if(Kakao.cleanup)Kakao.cleanup();Kakao.init(k);" +
+            "var o={redirectUri:r,throughTalk:true};if(s)o.state=s;Kakao.Auth.authorize(o);return true}catch(e){return false}})" +
+            ".apply(null,\(args))"
+        webView.evaluateJavaScript(js) { [weak self, weak webView] result, _ in
+            guard (result as? Bool) != true else { return }
+            self?.skipKakaoTalkOnce = true
+            webView?.load(URLRequest(url: url))
+        }
+        return true
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

@@ -30,6 +30,13 @@ android {
         // 로컬 시험: ./gradlew assembleDebug -PconfigUrl=http://127.0.0.1:8789/config (+ adb reverse tcp:8789 tcp:8789)
         val configUrl = findProperty("configUrl") ?: "https://mungsu-app-api.leehyosik.workers.dev/config"
         buildConfigField("String", "CONFIG_URL", "\"$configUrl\"")
+        // 카카오톡으로 로그인: 카카오 앱 1276851 의 JavaScript 키. ../secrets/kakao.properties 의 jsKey (git 제외).
+        // 없으면 기존처럼 카카오계정(아이디·비밀번호) 로그인으로 동작한다.
+        val kakaoJsKey = Properties().apply {
+            val f = File(secretsDir, "kakao.properties")
+            if (f.exists()) f.inputStream().use { load(it) }
+        }.getProperty("jsKey", "")
+        buildConfigField("String", "KAKAO_JS_KEY", "\"$kakaoJsKey\"")
     }
 
     signingConfigs {

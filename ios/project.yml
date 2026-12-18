@@ -31,6 +31,8 @@ targets:
         UIUserInterfaceStyle: Light
         UIBackgroundModes: [remote-notification]
         ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes: [kakaotalk] # 카카오톡 설치 여부 확인(카카오톡으로 로그인)
+        KakaoJSKey: $(KAKAO_JS_KEY) # CI 가 Secrets 의 KAKAO_JS_KEY 로 채운다. 비면 카카오계정 로그인으로 동작
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
@@ -49,6 +51,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         PRODUCT_NAME: App
         MARKETING_VERSION: "13.0.0" # 기존 마지막 12.0.5 보다 커야 한다
+        KAKAO_JS_KEY: ""
         CURRENT_PROJECT_VERSION: "1" # CI 가 실행 번호로 덮어쓴다
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"

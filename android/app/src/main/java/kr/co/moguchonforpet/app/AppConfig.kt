@@ -111,6 +111,19 @@ object AppConfig {
     }
 
     /**
+     * 기본 아이콘 alias 는 nachocode 앱의 실행 화면 이름을 그대로 쓴다.
+     * 이름이 바뀌면 업데이트 뒤 일부 런처(삼성 등)에서 홈 화면에 둔 아이콘이 사라진다.
+     */
+    const val DEFAULT_ALIAS = "com.nachocode.project.main.splash.FirstActivity"
+
+    /** 매니페스트 activity-alias 이름 → 아이콘 key (branding/icons.json). 아이콘 alias 가 아니면 null */
+    private fun keyOf(name: String): String? = when {
+        name == DEFAULT_ALIAS -> "default"
+        name.contains(".Icon_") -> name.substringAfterLast(".Icon_")
+        else -> null
+    }
+
+    /**
      * 홈 화면 아이콘 전환: 매니페스트의 activity-alias "Icon_<key>" 중 하나만 켠다.
      * 화면을 떠날 때(onStop) 호출한다. 앱이 보이는 동안 바꾸면 일부 기기에서 앱이 닫힌다.
      */
@@ -119,10 +132,9 @@ object AppConfig {
         val aliases = runCatching {
             @Suppress("DEPRECATION")
             pm.getPackageInfo(ctx.packageName, PackageManager.GET_ACTIVITIES or PackageManager.MATCH_DISABLED_COMPONENTS)
-                .activities.orEmpty().map { it.name }.filter { it.substringAfterLast('.').startsWith("Icon_") }
+                .activities.orEmpty().map { it.name }.filter { keyOf(it) != null }
         }.getOrDefault(emptyList())
         if (aliases.isEmpty()) return
-        val keyOf = { name: String -> name.substringAfterLast(".Icon_") }
         val wanted = choose(ctx).icon.takeIf { key -> aliases.any { keyOf(it) == key } } ?: "default"
 
         fun enabled(name: String): Boolean = when (pm.getComponentEnabledSetting(ComponentName(ctx, name))) {

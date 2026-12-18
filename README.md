@@ -22,6 +22,17 @@ tools/     make_icons.py — 아이콘 원본으로 Android·iOS 아이콘 리�
 | 식별자 | `com.imweb.appS2025102702bf3e352b8b5_3c5cc1838aba5` | `kr.co.moguchonforpet.ios` (팀 `73WXX2ZVR3`) |
 | 최소 OS | API 24 (Android 7.0) | iOS 15.0 |
 | 버전 | versionCode 120000 / 2.0.0 (기존 마지막 112109 / 1.0.6) | 13.0.0 (기존 마지막 12.0.5) |
+| 런처 진입점 | 기본 아이콘 alias 이름 `com.nachocode.project.main.splash.FirstActivity` (nachocode 앱의 실행 화면 이름. 바꾸면 업데이트 뒤 홈 화면 아이콘이 사라질 수 있다) | - |
+
+## 카카오 로그인
+
+아임웹의 "카카오로 시작하기" 는 카카오계정(아이디·비밀번호) 화면으로 가는 주소다. 앱은 카카오톡이 깔린 기기에서 이 이동을 가로채,
+사이트에 이미 있는 카카오 JS SDK 를 **카카오 앱 1276851 의 JavaScript 키**로 다시 초기화하고 같은 로그인(같은 redirect_uri · state)을 연다.
+카카오톡 앱에서 동의하면 페이지가 `/oauth?code=` 로 넘어가고 아임웹이 REST 키로 토큰을 받는다. 카카오톡이 없거나 SDK 가 없으면 원래 화면으로 간다.
+
+- 키: Android `secrets/kakao.properties` 의 `jsKey=` · iOS 저장소 Secret `KAKAO_JS_KEY` (둘 다 저장소에 올리지 않음). 비어 있으면 카카오계정 로그인만 된다.
+- 사이트의 `Kakao.init` 키는 카카오 로그인이 꺼진 다른 카카오 앱의 키라 그대로 쓰면 KOE004 가 난다.
+- 아임웹 카카오싱크의 "Android 네이티브 로그인" 옵션은 nachocode 전용이라 켤 수 없다(기존 앱도 쓰지 않았다).
 
 ## 아이콘 · 스플래시 일정이 동작하는 방식
 
@@ -65,6 +76,7 @@ cd android
 ```
 
 - 업로드 키: `secrets/upload-keystore.jks` + `secrets/keystore.properties` (저장소에 올리지 않음, 따로 백업 필수).
+- 카카오톡으로 로그인: `secrets/kakao.properties` 에 `jsKey=<카카오 앱 1276851 JavaScript 키>` (위 "카카오 로그인").
 - Play 앱 서명은 Google 이 관리한다. nachocode 가 쓰던 업로드 키 대신 새 업로드 키를 쓰려면
   Play Console → 앱 무결성 → 앱 서명 → **업로드 키 재설정 요청** 에 `upload_certificate.pem` 을 올린다 (승인까지 보통 1~2일).
 - 푸시: Firebase 콘솔의 `google-services.json` 을 `android/app/` 에 두면 켜진다(저장소에 올리지 않음).
@@ -86,6 +98,7 @@ cd android
 | `ASC_ISSUER_ID` | 같은 화면의 Issuer ID |
 | `ASC_KEY_P8_BASE64` | 내려받은 `AuthKey_XXXX.p8` 을 base64 로 바꾼 값 |
 | `GOOGLE_SERVICE_INFO_PLIST_BASE64` | Firebase 콘솔의 `GoogleService-Info.plist` 를 base64 로 바꾼 값 |
+| `KAKAO_JS_KEY` | 카카오 개발자 콘솔 → 앱 1276851 → 플랫폼 키 → JavaScript 키 (카카오톡으로 로그인) |
 
 ```powershell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("AuthKey_XXXX.p8")) | gh secret set ASC_KEY_P8_BASE64

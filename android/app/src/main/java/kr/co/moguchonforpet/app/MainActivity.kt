@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Message
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.CookieManager
@@ -30,6 +31,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
 import java.net.URLEncoder
 
 class MainActivity : ComponentActivity() {
@@ -164,7 +166,8 @@ class MainActivity : ComponentActivity() {
     private fun handleUrl(view: WebView, url: String): Boolean {
         val uri = Uri.parse(url)
         when (uri.scheme?.lowercase()) {
-            "http", "https", "about", "javascript", "data", "blob" -> return false
+            "http", "https" -> return kakaoTalkLogin(view, uri)
+            "about", "javascript", "data", "blob" -> return false
             "intent" -> {
                 val intent = try {
                     Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
@@ -175,7 +178,9 @@ class MainActivity : ComponentActivity() {
                 intent.addCategory(Intent.CATEGORY_BROWSABLE)
                 intent.component = null
                 intent.selector = null
-                if (openExternal(intent)) return true
+                val opened = openExternal(intent)
+                Log.i("MainActivity", "intent ${intent.action ?: intent.data?.scheme} opened=$opened")
+                if (opened) return true
                 intent.getStringExtra("browser_fallback_url")?.let { view.loadUrl(it); return true }
                 intent.`package`?.let {
                     openExternal(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${URLEncoder.encode(it, "UTF-8")}")))
@@ -188,6 +193,35 @@ class MainActivity : ComponentActivity() {
                 return true
             }
         }
+    }
+
+    /**
+     * 카카오톡으로 로그인.
+     * 아임웹의 카카오 버튼은 카카오계정(아이디·비밀번호) 화면으로 가는 REST 주소다. 카카오톡이 깔려 있으면
+     * 사이트가 불러온 카카오 JS SDK 를 같은 카카오 앱의 JS 키로 다시 초기화해 같은 로그인(같은 redirect_uri·state)을 연다.
+     * (사이트의 Kakao.init 키는 카카오 로그인이 꺼진 다른 앱 것이라 그대로는 KOE004)
+     * SDK 가 카카오톡을 띄우고(intent) 페이지에서 결과를 기다렸다가 /oauth?code= 로 이동하면 아임웹이 REST 키로 토큰을 받는다.
+     * SDK 가 없거나 실패하면 원래 주소로 간다.
+     */
+    private fun kakaoTalkLogin(view: WebView, uri: Uri): Boolean {
+        if (BuildConfig.KAKAO_JS_KEY.isEmpty() || uri.host != "kauth.kakao.com" || uri.path != "/oauth/authorize") return false
+        if (Uri.parse(view.url ?: "").host?.endsWith("moguchonforpet.co.kr") != true) return false
+        if (!isInstalled("com.kakao.talk")) return false
+        val redirect = uri.getQueryParameter("redirect_uri") ?: return false
+        val state = uri.getQueryParameter("state")?.let(JSONObject::quote) ?: "null"
+        val js = "(function(k,r,s){try{if(!window.Kakao||!Kakao.Auth||!Kakao.init)return false;" +
+            "if(Kakao.cleanup)Kakao.cleanup();Kakao.init(k);" +
+            "var o={redirectUri:r,throughTalk:true};if(s)o.state=s;Kakao.Auth.authorize(o);return true}catch(e){return false}})" +
+            "(${JSONObject.quote(BuildConfig.KAKAO_JS_KEY)},${JSONObject.quote(redirect)},$state)"
+        view.evaluateJavascript(js) { ok -> if (ok != "true") view.loadUrl(uri.toString()) }
+        return true
+    }
+
+    private fun isInstalled(pkg: String): Boolean = try {
+        @Suppress("DEPRECATION") packageManager.getPackageInfo(pkg, 0)
+        true
+    } catch (e: PackageManager.NameNotFoundException) {
+        false
     }
 
     private inner class Client : WebViewClient() {

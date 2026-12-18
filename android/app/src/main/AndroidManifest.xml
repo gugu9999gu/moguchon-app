@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- 카카오톡 설치 여부 확인(카카오톡으로 로그인) -->
+    <queries>
+        <package android:name="com.kakao.talk" />
+    </queries>
+
     <application
         android:icon="@mipmap/ic_launcher_default"
         android:label="@string/app_name"
@@ -22,12 +27,13 @@
             android:windowSoftInputMode="adjustResize" />
 
         <!--
-          홈 화면 아이콘 후보. 이름은 반드시 "Icon_<branding/icons.json 의 key>".
+          홈 화면 아이콘 후보. 이름은 "Icon_<branding/icons.json 의 key>". 단, 기본(default)은 nachocode 앱의
+          실행 화면 이름(AppConfig.DEFAULT_ALIAS)을 그대로 써야 업데이트 뒤에도 홈 화면 아이콘이 유지된다.
           관리자에서 고른 아이콘의 alias 만 켜고 나머지는 끈다 (AppConfig.applyIcon).
           아이콘을 추가하면: branding/icons.json → tools/make_icons.py → 여기 alias 추가.
         -->
         <activity-alias
-            android:name=".Icon_default"
+            android:name="com.nachocode.project.main.splash.FirstActivity"
             android:enabled="true"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_default"
