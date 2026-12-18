@@ -23,16 +23,19 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    # 새 Xcode 는 새 macOS 이미지에만 들어온다(macos-15 에는 Xcode 27 이 오지 않는다).
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
-      # App Store Connect 는 iOS 26 SDK(Xcode 26) 이상 빌드만 받는다(2027-04 부터는 iOS 27 SDK). 러너 기본 Xcode 는 더 낮다.
-      - name: Xcode 26 선택
+      # App Store Connect 는 최신 SDK 빌드만 받는다(지금 iOS 26, 2027-04 부터 iOS 27). 러너의 기본 Xcode 가 최신이 아닐 수 있어
+      # 설치된 정식(베타·RC 제외) Xcode 중 가장 높은 버전을 고른다.
+      - name: 최신 Xcode 선택
         run: |
-          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
-          test -n "$X" || { ls -d /Applications/Xcode*.app; echo "::error::러너에 Xcode 26 이 없습니다"; exit 1; }
+          X=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -viE 'beta|release_candidate' | sort -V | tail -1)
+          V=$(basename "$X" .app); V=${V#Xcode_}
+          test -n "$X" && test "${V%%.*}" -ge 26 || { ls -d /Applications/Xcode*.app; echo "::error::러너에 Xcode 26 이상이 없습니다"; exit 1; }
           sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
 
