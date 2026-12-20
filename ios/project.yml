@@ -50,7 +50,7 @@ targets:
         DEVELOPMENT_TEAM: 73WXX2ZVR3
         CODE_SIGN_STYLE: Automatic
         PRODUCT_NAME: App
-        MARKETING_VERSION: "13.0.0" # 기존 마지막 12.0.5 보다 커야 한다
+        MARKETING_VERSION: "13.0.1" # 13.0.0(빌드 6) 다음. 기간별 실제 아이콘(크리스마스·설날)이 처음 들어간 버전
         KAKAO_JS_KEY: ""
         CURRENT_PROJECT_VERSION: "1" # CI 가 실행 번호로 덮어쓴다
         TARGETED_DEVICE_FAMILY: "1,2"

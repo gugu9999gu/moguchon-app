@@ -21,7 +21,7 @@ tools/     make_icons.py — 아이콘 원본으로 Android·iOS 아이콘 리�
 |---|---|---|
 | 식별자 | `com.imweb.appS2025102702bf3e352b8b5_3c5cc1838aba5` | `kr.co.moguchonforpet.ios` (팀 `73WXX2ZVR3`) |
 | 최소 OS | API 24 (Android 7.0) | iOS 15.0 |
-| 버전 | versionCode 120000 / 2.0.0 (기존 마지막 112109 / 1.0.6) | 13.0.0 (기존 마지막 12.0.5) |
+| 버전 | versionCode 120000 / 2.0.0 (기존 마지막 112109 / 1.0.6) | 13.0.1 (13.0.0 = 첫 자체 빌드, 기존 마지막 12.0.5) |
 | 런처 진입점 | 기본 아이콘 alias 이름 `com.nachocode.project.main.splash.FirstActivity` (nachocode 앱의 실행 화면 이름. 바꾸면 업데이트 뒤 홈 화면 아이콘이 사라질 수 있다) | - |
 
 ## 카카오 로그인
@@ -91,7 +91,7 @@ cd android
 
 - `ios/` 를 바꿔 푸시하면 서명 없이 컴파일만 확인한다.
 - Actions → **iOS** → Run workflow → "TestFlight 업로드" 체크 → 서명해서 App Store Connect 로 올린다.
-  그 뒤 App Store Connect 에서 13.0.0 버전에 빌드를 골라 심사에 제출한다.
+  그 뒤 App Store Connect 에서 같은 버전 번호의 App Store 버전에 빌드를 골라 심사에 제출한다.
 
 저장소 Settings → Secrets and variables → Actions 에 등록:
 
