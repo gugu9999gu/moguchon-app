@@ -58,4 +58,4 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # 기간별 아이콘 후보. branding/icons.json 의 key 마다 AppIcon-<key> (default 제외)
-        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-xmas AppIcon-newyear
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIcon-christmas AppIcon-seollal

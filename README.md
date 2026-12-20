@@ -44,16 +44,17 @@ tools/     make_icons.py — 아이콘 원본으로 Android·iOS 아이콘 리�
    - 스플래시: 다음 실행부터 반영.
    - 아이콘: Android 는 앱을 나갈 때 런처 아이콘이 바뀐다. iOS 는 앱을 열 때 바뀌며, 시스템이 "아이콘이 변경되었습니다" 알림을 띄운다(막을 수 없음).
 
-**아이콘은 앱에 들어 있는 것 중에서만 고를 수 있다** (스토어 정책상 아이콘 이미지를 서버에서 내려받아 쓸 수 없음).
-새 아이콘을 추가하려면 앱 업데이트가 필요하다:
+**홈 화면 아이콘은 앱에 들어 있는 것으로만 바뀐다** (스토어 정책상 아이콘 이미지를 서버에서 내려받아 쓸 수 없음).
+그래서 관리 화면에서 올린 아이콘은 다음 앱 업데이트에 넣어야 홈 화면에 보인다:
 
-1. `branding/icons/<key>.png` (1024×1024, 투명 없이) 추가, `branding/icons.json` 에 `{ "key", "label" }` 추가
-2. `python -I tools/make_icons.py`
-3. `android/app/src/main/AndroidManifest.xml` 에 `Icon_<key>` activity-alias 추가 (기존 것 복사)
-4. `ios/project.yml` 의 `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` 에 `AppIcon-<key>` 추가
-5. 앱 빌드 · 출시, `server` 배포 (관리 화면에 새 아이콘이 나타남)
+1. 관리 화면 "홈 화면 아이콘" 에서 이름과 이미지(정사각형 1024px 이상)를 올린다. 브라우저가 흰 배경 1024×1024 로 맞춰 올린다.
+   올린 아이콘은 "앱 업데이트 필요" 로 표시되고 일정에 바로 고를 수 있다. 그 아이콘이 없는 앱(업데이트 전)은 기본 아이콘을 쓴다.
+2. `python -I tools/make_icons.py --pull` — 올린 아이콘을 `branding/` 에 추가하고 Android·iOS 아이콘 리소스,
+   `AndroidManifest.xml` 의 `Icon_<key>` alias, `ios/project.yml` 의 대체 아이콘 목록까지 만든다 (`secrets/app-proxy.env` 필요).
+3. 앱 빌드 · 출시, `server` 배포 → 관리 화면에서 "앱에 들어 있음" 으로 바뀌고, 서버에 올려 둔 원본은 다음 저장 때 정리된다.
 
-> `xmas`, `newyear` 아이콘은 색만 바꾼 **샘플**이다. 출시 전에 실제 디자인으로 교체할 것.
+관리 화면을 거치지 않으려면 `branding/icons/<key>.png` 와 `branding/icons.json` 의 `{ "key", "label" }` 을 직접 넣고 2번부터 한다
+(key 는 영소문자로 시작하는 영소문자·숫자 2~20자. Android alias·iOS 아이콘 이름에 그대로 쓰이므로 출시 뒤에는 바꾸지 않는다).
 
 ## Worker (server/)
 
@@ -65,9 +66,11 @@ npx wrangler deploy
 npx wrangler secret put PROXY_SECRET   # 블로그 Pages 의 APP_PROXY_SECRET 과 같은 값
 ```
 
-데이터는 KV(`APP` 바인딩)에 저장한다: `state`(일정 JSON), `img:<sha256>.<ext>`(스플래시 이미지, 일정에서 빠지면 자동 삭제).
+데이터는 KV(`APP` 바인딩)에 저장한다: `state`(일정·올린 아이콘 목록 JSON), `img:<sha256>.<ext>`(스플래시·올린 아이콘 이미지, 쓰지 않게 되면 자동 삭제).
 
 ## Android 빌드 · 출시
+
+JDK 21 로 빌드한다 (JDK 25 는 Gradle 이 버전 "25.0.3" 을 못 읽어 실패). PowerShell: `$env:JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"`
 
 ```sh
 cd android
@@ -120,7 +123,7 @@ nachocode 대시보드·아임웹 자동 푸시는 nachocode 에 등록된 기�
 
 ## nachocode 에서 옮기기 체크리스트
 
-- [ ] 실제 기간별 아이콘 디자인으로 샘플 교체
+- [x] 실제 기간별 아이콘 디자인으로 샘플 교체 (크리스마스 `christmas` · 설날 `seollal`, 2026-12-20)
 - [ ] Play 업로드 키 재설정 승인 → 새 AAB 를 내부 테스트 → 프로덕션
 - [ ] App Store Connect API 키 · Secrets 등록 → TestFlight → 심사 → 출시
 - [ ] 두 스토어 모두 새 버전이 퍼진 뒤 기존 사용자 업데이트 · 로그인 · 결제 · 푸시 확인

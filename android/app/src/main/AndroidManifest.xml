@@ -30,7 +30,7 @@
           홈 화면 아이콘 후보. 이름은 "Icon_<branding/icons.json 의 key>". 단, 기본(default)은 nachocode 앱의
           실행 화면 이름(AppConfig.DEFAULT_ALIAS)을 그대로 써야 업데이트 뒤에도 홈 화면 아이콘이 유지된다.
           관리자에서 고른 아이콘의 alias 만 켜고 나머지는 끈다 (AppConfig.applyIcon).
-          아이콘을 추가하면: branding/icons.json → tools/make_icons.py → 여기 alias 추가.
+          기본 외 alias 는 tools/make_icons.py 가 branding/icons.json 에 맞춰 icons:start ~ icons:end 사이에 만든다.
         -->
         <activity-alias
             android:name="com.nachocode.project.main.splash.FirstActivity"
@@ -43,11 +43,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- icons:start (tools/make_icons.py 가 만든다. 손으로 고치지 말 것) -->
         <activity-alias
-            android:name=".Icon_xmas"
+            android:name=".Icon_christmas"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_xmas"
+            android:icon="@mipmap/ic_launcher_christmas"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -55,16 +56,17 @@
             </intent-filter>
         </activity-alias>
         <activity-alias
-            android:name=".Icon_newyear"
+            android:name=".Icon_seollal"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_newyear"
+            android:icon="@mipmap/ic_launcher_seollal"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <!-- icons:end -->
 
         <service
             android:name=".PushService"

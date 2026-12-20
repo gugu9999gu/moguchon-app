@@ -85,7 +85,11 @@ async function admin(request, env, path, origin) {
     if ((body?.baseUpdatedAt ?? null) !== current.updatedAt) {
       return json({ error: '다른 곳에서 먼저 저장했습니다. 새로고침한 뒤 다시 저장하세요.' }, 409);
     }
-    const wanted = new Set([body?.defaultSplash, ...(body?.schedules ?? []).map((s) => s?.splash)].filter(Boolean));
+    const wanted = new Set(
+      [body?.defaultSplash, ...(body?.schedules ?? []).map((s) => s?.splash), ...(body?.icons ?? []).map((ic) => ic?.img)].filter(
+        (id) => typeof id === 'string',
+      ),
+    );
     let next;
     try {
       next = validateState(body, ICON_KEYS, await existingImages(env, wanted));

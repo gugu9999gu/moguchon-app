@@ -47,3 +47,25 @@ test('겹치면 시작이 늦은 일정이 적용되고 끝난 일정은 공개 
   assert.equal(cfg.schedules[1].splash.url, `https://x.dev/img/${img}`);
   assert.deepEqual([...referencedImages(s)], [img]);
 });
+
+test('관리 화면에서 올린 아이콘은 일정에 쓸 수 있고, 앱에 들어간 key 는 목록에서 빠진다', () => {
+  const icon = 'b'.repeat(32) + '.png';
+  const up = { key: 'imj3k2x1a', label: ' 추석 ', img: icon };
+  const s = validateState(
+    { schedules: [{ ...base, icon: 'imj3k2x1a' }], icons: [up, { key: 'xmas', label: '빌드됨', img }] },
+    icons,
+    new Set([img, icon]),
+  );
+  assert.deepEqual(s.icons, [{ key: 'imj3k2x1a', label: '추석', img: icon }]);
+  assert.equal(s.schedules[0].icon, 'imj3k2x1a');
+  assert.deepEqual([...referencedImages(s)], [icon]);
+  assert.equal(publicConfig(s, 'https://x.dev', Date.parse('2027-02-06T00:00:00+09:00')).schedules[0].icon, 'imj3k2x1a');
+
+  assert.throws(() => validateState({ schedules: [], icons: [{ ...up, key: 'Bad-Key' }] }, icons, new Set([icon])), /key/);
+  assert.throws(() => validateState({ schedules: [], icons: [up, up] }, icons, new Set([icon])), /중복/);
+  assert.throws(() => validateState({ schedules: [], icons: [{ ...up, label: '' }] }, icons, new Set([icon])), /이름/);
+  assert.throws(() => validateState({ schedules: [], icons: [up] }, icons, new Set()), /업로드되지 않은/);
+  assert.throws(() => validateState({ schedules: [], icons: [{ ...up, img: null }] }, icons, new Set()), /이미지가 없습니다/);
+  // 올린 아이콘을 빼면 그 아이콘을 쓰던 일정은 저장되지 않는다
+  assert.throws(() => validateState({ schedules: [{ ...base, icon: 'imj3k2x1a' }], icons: [] }, icons, new Set()), /앱에 없는 아이콘/);
+});

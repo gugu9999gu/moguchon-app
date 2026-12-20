@@ -1,5 +1,5 @@
 [
   { "key": "default", "label": "기본" },
-  { "key": "xmas", "label": "크리스마스 (샘플 - 출시 전 교체)" },
-  { "key": "newyear", "label": "설날 (샘플 - 출시 전 교체)" }
+  { "key": "christmas", "label": "크리스마스" },
+  { "key": "seollal", "label": "설날" }
 ]
