@@ -16,7 +16,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 ROOT = Path(__file__).resolve().parent.parent
 ICONS_JSON = ROOT / "branding/icons.json"
@@ -28,7 +28,7 @@ XCASSETS = ROOT / "ios/App/Assets.xcassets"
 PREVIEW = ROOT / "server/public/icons"
 
 DENSITY = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}
-FG_SCALE = 0.80  # 적응형 아이콘에서 원본이 차지하는 비율 (안전 영역 66dp 안에 로고가 들어오게)
+FG_SCALE = 0.80  # 적응형 아이콘에서 기본 로고 원본이 차지하는 비율 (안전 영역 66dp 안에 로고가 들어오게)
 KEY = re.compile(r"^[a-z][a-z0-9]{1,19}$")  # server/src/logic.js 의 ICON_KEY 와 같다
 
 
@@ -67,15 +67,29 @@ def pull(icons):
     )
 
 
+def fg_scale(key, im):
+    """그림이 기본 로고보다 꽉 찬 아이콘은 런처가 보여 주는 원(108dp 중 지름 72dp) 안에 다 들어오게 더 줄인다."""
+    if key == "default":
+        return FG_SCALE
+    n = 256
+    diff = ImageChops.difference(im, Image.new("RGB", im.size, im.getpixel((0, 0)))).convert("L")
+    px = diff.point(lambda v: 255 * (v > 24)).resize((n, n), Image.BOX).load()
+    far = max((((x + 0.5) / n - 0.5) ** 2 + ((y + 0.5) / n - 0.5) ** 2) ** 0.5 for x in range(n) for y in range(n) if px[x, y] > 64)
+    # 모서리까지 그림이 찬 아이콘은 줄이면 테두리가 생기므로 그대로 둔다
+    return FG_SCALE if far > 0.65 else min(FG_SCALE, 36 / 108 / far)
+
+
 def android(key, im):
     bg = im.getpixel((0, 0))
+    scale = fg_scale(key, im)
+    print(f"{key}: Android 전경 비율 {scale:.2f}")
     for name, d in DENSITY.items():
         folder = RES / f"mipmap-{name}"
         folder.mkdir(parents=True, exist_ok=True)
         im.resize((round(48 * d),) * 2, Image.LANCZOS).save(folder / f"ic_launcher_{key}.png")
         canvas = round(108 * d)
         fg = Image.new("RGBA", (canvas, canvas), (0, 0, 0, 0))
-        inner = round(canvas * FG_SCALE)
+        inner = round(canvas * scale)
         fg.paste(im.resize((inner, inner), Image.LANCZOS), ((canvas - inner) // 2,) * 2)
         fg.save(folder / f"ic_launcher_{key}_fg.png")
     v26 = RES / "mipmap-anydpi-v26"

@@ -24,8 +24,8 @@ android {
         applicationId = "com.imweb.appS2025102702bf3e352b8b5_3c5cc1838aba5"
         minSdk = 24 // 기존 앱과 동일. 올리면 구형 기기 사용자가 업데이트를 못 받는다.
         targetSdk = 36
-        versionCode = 120000 // 기존 마지막 버전 112109(1.0.6) 보다 커야 한다
-        versionName = "2.0.0"
+        versionCode = 120001 // 출시할 때마다 올린다 (nachocode 마지막 버전은 112109)
+        versionName = "2.0.1"
         buildConfigField("String", "START_URL", "\"https://moguchonforpet.co.kr/\"")
         // 로컬 시험: ./gradlew assembleDebug -PconfigUrl=http://127.0.0.1:8789/config (+ adb reverse tcp:8789 tcp:8789)
         val configUrl = findProperty("configUrl") ?: "https://mungsu-app-api.leehyosik.workers.dev/config"
